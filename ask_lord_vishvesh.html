@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Ask Lord Vishvesh — NEET Search</title>
+<style>
+:root{--brand:#0b63d6;--bg:#f5f8ff}
+html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:#111}
+.container{max-width:880px;margin:0 auto;padding:14px}
+.header{display:flex;align-items:center;gap:12px}
+.logo{font-weight:900;font-size:20px;color:var(--brand)}
+.subtitle{color:#445; font-size:13px}
+.card{background:#fff;padding:12px;border-radius:12px;box-shadow:0 6px 18px rgba(10,20,30,0.06);margin-top:12px}
+.input, textarea, select{width:100%;padding:10px;border-radius:10px;border:1px solid #e6eefc;font-size:16px}
+textarea{min-height:140px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.btn{background:var(--brand);color:#fff;padding:10px 12px;border-radius:10px;border:0;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid rgba(11,99,214,0.12)}
+.mode-toggle{display:flex;gap:8px}
+.mode{padding:8px 10px;border-radius:8px;background:#f1f6ff;cursor:pointer}
+.mode.active{background:var(--brand);color:#fff}
+.small{font-size:13px;color:#556;margin-top:6px}
+.answer{white-space:pre-wrap;margin-top:12px;padding:12px;border-radius:10px;background:#f8fbff;border:1px solid #e9f2ff}
+.footer{margin-top:18px;color:#666;font-size:13px;text-align:center}
+.notice{font-size:12px;color:#888;margin-top:8px}
+.key-input{display:flex;gap:8px;margin-top:8px}
+.key-input input{flex:1}
+.copy-btn{background:#e9f5ff;border:1px solid #cfe6ff;color:var(--brand);padding:8px;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="logo">Ask Lord Vishvesh</div>
+    <div>
+      <div class="subtitle">NEET-focused science Q&A — Detailed + Layman explanations</div>
+      <div class="small">Shareable, mobile-first, works in Chrome/Safari</div>
+    </div>
+  </div>
+
+  <div class="card" id="appCard">
+    <label class="small">Ask any science/NEET question:</label>
+    <textarea id="question" placeholder="E.g., Explain the mechanism of action of insulin and its regulation."></textarea>
+
+    <div class="row" style="margin-top:10px">
+      <div class="mode-toggle" id="modes">
+        <div class="mode active" data-mode="neets" onclick="setMode('neets')">NEET (detailed)</div>
+        <div class="mode" data-mode="layman" onclick="setMode('layman')">Layman (simple)</div>
+        <div class="mode" data-mode="both" onclick="setMode('both')">Both</div>
+      </div>
+      <select id="subject" style="width:150px">
+        <option>General Science</option>
+        <option>Biology</option>
+        <option>Chemistry</option>
+        <option>Physics</option>
+      </select>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn ghost" id="exampleBtn">Example Q</button>
+        <button class="btn" id="askBtn">Ask</button>
+      </div>
+    </div>
+
+    <div class="notice">Tip: For best NEET-style answers, include the topic name (NCERT chapter or keyword).</div>
+
+    <div style="margin-top:12px" class="small">API settings (optional):</div>
+    <div class="card" style="margin-top:8px;padding:8px">
+      <div class="small">If you want fast AI answers, paste an OpenAI-compatible API key (kept only in your browser). Otherwise the page will use a local demo responder.</div>
+      <div class="key-input">
+        <input id="apiKey" placeholder="Paste API Key here (optional)" />
+        <button class="copy-btn" id="saveKeyBtn">Save</button>
+      </div>
+      <div class="small">Saved locally in this browser. <button class="btn ghost" id="clearKeyBtn">Clear</button></div>
+    </div>
+
+    <div id="responseArea" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:8px">
+      <strong>Share link</strong>
+      <div class="small">— Generate a shareable link your friends can open on Chrome to ask questions.</div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <input id="shareText" class="input" placeholder="Optional prefilled question to include in the share link"/>
+      <button class="btn" id="genShare">Generate Link</button>
+    </div>
+    <div id="shareBox" class="small" style="margin-top:8px"></div>
+  </div>
+
+  <div class="footer">
+    Built for Vish — <em>Ask Lord Vishvesh</em>. Use responsibly. Answers are AI-assisted; verify for exams.
+  </div>
+</div>
+
+<script>
+// Simple front-end with optional OpenAI-compatible API usage.
+// Local demo fallback will produce a structured answer for offline testing.
+
+function setMode(m){
+  document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('active', x.dataset.mode===m));
+  window._mode = m;
+}
+setMode('neets');
+
+document.getElementById('exampleBtn').addEventListener('click', ()=>{
+  document.getElementById('question').value = 'Explain the cardiac cycle in humans with phases and key valves. Include quick points for NEET and a simple analogy.';
+});
+
+// API key save in localStorage (kept in user's browser only)
+const API_KEY_KEY = 'ask_lord_vish_api_key';
+document.getElementById('saveKeyBtn').addEventListener('click', ()=>{
+  const k = document.getElementById('apiKey').value.trim();
+  if(!k){ alert('Paste your API key first (starts with sk- or similar).'); return; }
+  localStorage.setItem(API_KEY_KEY, k);
+  alert('API key saved locally in this browser. Requests will use it.');
+});
+document.getElementById('clearKeyBtn').addEventListener('click', ()=>{ localStorage.removeItem(API_KEY_KEY); document.getElementById('apiKey').value=''; alert('Cleared'); });
+
+// Load saved key if any
+document.getElementById('apiKey').value = localStorage.getItem(API_KEY_KEY) || '';
+
+document.getElementById('askBtn').addEventListener('click', askQuestion);
+
+async function askQuestion(){
+  const q = document.getElementById('question').value.trim();
+  if(!q) return alert('Type a question');
+  const mode = window._mode || 'neets';
+  const subject = document.getElementById('subject').value;
+  const area = document.getElementById('responseArea');
+  area.innerHTML = '<div class="answer">Loading…</div>';
+  const apiKey = localStorage.getItem(API_KEY_KEY);
+
+  if(apiKey){
+    // Call OpenAI Chat Completions (user must provide an API key compatible with OpenAI endpoints)
+    try{
+      const system = `You are Ask Lord Vishvesh, an expert NEET tutor. Provide two sections in your reply: 1) NEET-Level Detailed Explanation with important keywords and NCERT alignment. 2) Layman Explanation in simple analogy and short bullets. Keep clarity and exam relevance.`;
+      const messages = [
+        {role:'system', content: system},
+        {role:'user', content: `[Subject: ${subject}] ${q}\n\nRespond in two labeled sections: "NEET Explanation" and "Layman Explanation".`}
+      ];
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method:'POST',
+        headers: {'Content-Type':'application/json','Authorization':'Bearer ' + apiKey},
+        body: JSON.stringify({model:'gpt-4o-mini', messages: messages, max_tokens: 1000, temperature:0.2})
+      });
+      if(!resp.ok){ const txt = await resp.text(); throw new Error('API error: '+txt); }
+      const data = await resp.json();
+      const out = data.choices && data.choices[0].message.content;
+      area.innerHTML = `<div class="answer">${escapeHtml(out)}</div>`;
+    }catch(err){
+      area.innerHTML = `<div class="answer">API request failed: ${escapeHtml(String(err))}</div>`;
+    }
+  }else{
+    // Local demo responder: create structured answer (limited)
+    const neet = demoNeetAnswer(subject, q);
+    const lay = demoLaymanAnswer(subject, q);
+    area.innerHTML = `<div class="answer"><strong>NEET Explanation</strong>\n\n${escapeHtml(neet)}\n\n<strong>Layman Explanation</strong>\n\n${escapeHtml(lay)}</div>`;
+  }
+}
+
+// Demo local responder: very simple templates to show structure
+function demoNeetAnswer(subject, q){
+  const bullets = [
+    'Definition and concept',
+    'Mechanism/process with labeled phases or steps',
+    'Important keywords (NCERT-friendly)',
+    'Clinical/relevance if applicable',
+    'Quick points for memory'
+  ];
+  return `Topic: ${q}\n\n` + bullets.map((b,i)=>`${i+1}. ${b} — (explain briefly)`).join('\n');
+}
+function demoLaymanAnswer(subject, q){
+  return `Think of it like a simple everyday analogy. Explain steps in 3 bullets and one-line summary.\n\n1. Analogy: ...\n2. Key idea: ...\n3. One-liner: ...`;
+}
+
+// Share link generator: encode optional question in hash
+document.getElementById('genShare').addEventListener('click', ()=>{
+  const txt = document.getElementById('shareText').value.trim();
+  const obj = {q: txt};
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+  const url = location.origin + location.pathname + '#q:' + b64;
+  const box = document.getElementById('shareBox');
+  box.innerHTML = `Share this link: <a href="${url}" target="_blank">${url}</a> — copy & send on WhatsApp`;
+});
+
+// If page opened with hash containing question, prefill
+function checkHash(){
+  if(location.hash && location.hash.startsWith('#q:')){
+    try{
+      const b64 = location.hash.slice(3);
+      const obj = JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if(obj.q) document.getElementById('question').value = obj.q;
+      // remove hash for cleanliness
+      history.replaceState(null,'',location.pathname);
+    }catch(e){}
+  }
+}
+checkHash();
+
+// small util
+function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;', "'":'&#39;' })[m]); }
+
+// Allow pressing Enter+Ctrl/Cmd to submit quickly
+document.getElementById('question').addEventListener('keydown', (e)=>{ if((e.ctrlKey||e.metaKey) && e.key==='Enter') askQuestion(); });
+
+</script>
+</body>
+</html>
